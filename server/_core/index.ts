@@ -15,6 +15,17 @@ import { uptimeCheckHandler } from "../handlers/uptimeCheck";
 import { getDb } from "../db";
 import { portals } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
+import { ENV } from "./env";
+
+function logGeminiStatus() {
+  if (ENV.geminiApiKey) {
+    console.log(`[Gemini] Configured — model: ${ENV.geminiModel}`);
+  } else {
+    console.warn(
+      "[Gemini] GEMINI_API_KEY is not configured. Sentiment analysis and AI features will fail until you set it in .env"
+    );
+  }
+}
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -36,6 +47,7 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 }
 
 async function startServer() {
+  logGeminiStatus();
   const app = express();
   const server = createServer(app);
   // Configure body parser with larger size limit for file uploads
