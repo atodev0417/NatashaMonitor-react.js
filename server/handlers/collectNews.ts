@@ -2,6 +2,10 @@
  * Handler: POST /api/scheduled/collect-news
  * Recebe notícias coletadas pelo AGENT cron, salva no banco com análise de sentimento
  * e dispara alertas automáticos por e-mail quando necessário.
+ *
+ * Frequência recomendada do AGENT cron: a cada 4 horas (UTC: 0 0 star/4 star star star).
+ * O handler também ignora chamadas mais frequentes que NEWS_COLLECT_INTERVAL_HOURS (padrão 4h)
+ * para reduzir consumo da API Gemini.
  */
 
 import type { Request, Response } from "express";
@@ -12,11 +16,30 @@ import { eq, gte, sql, and } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 import { sdk } from "../_core/sdk";
 import { sendNegativeAlert, sendUrgentAlert } from "../email";
+import { ENV } from "../_core/env";
 import {
   getNewsDedupKey,
   isDuplicateNews,
   loadExistingDedupKeys,
 } from "../newsDedup";
+
+/** Última coleta automática bem-sucedida (throttle em memória por instância). */
+let lastAutomatedCollectAt: number | null = null;
+
+function getCollectMinIntervalMs(): number {
+  return ENV.newsCollectIntervalHours * 60 * 60 * 1000;
+}
+
+function shouldThrottleCollect(): { throttled: boolean; nextEligibleAt?: Date } {
+  if (lastAutomatedCollectAt === null) return { throttled: false };
+  const elapsed = Date.now() - lastAutomatedCollectAt;
+  const minInterval = getCollectMinIntervalMs();
+  if (elapsed >= minInterval) return { throttled: false };
+  return {
+    throttled: true,
+    nextEligibleAt: new Date(lastAutomatedCollectAt + minInterval),
+  };
+}
 
 // Schema mais tolerante: portalUrl pode ser URL ou string simples (nome do portal)
 const newsItemSchema = z.object({
@@ -223,6 +246,21 @@ export async function collectNewsHandler(req: Request, res: Response) {
       return res.status(403).json({ error: "cron-only endpoint" });
     }
 
+    const throttle = shouldThrottleCollect();
+    if (throttle.throttled) {
+      console.log(
+        `[collect-news] Throttled — próxima coleta após ${throttle.nextEligibleAt?.toISOString()} (intervalo: ${ENV.newsCollectIntervalHours}h)`
+      );
+      return res.json({
+        ok: true,
+        throttled: true,
+        intervalHours: ENV.newsCollectIntervalHours,
+        nextEligibleAt: throttle.nextEligibleAt?.toISOString(),
+        saved: 0,
+        skipped: 0,
+      });
+    }
+
     // Valida o payload
     const parsed = payloadSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -318,6 +356,7 @@ export async function collectNewsHandler(req: Request, res: Response) {
     await checkAndSendAlerts(db, newNegatives, dashboardUrl);
 
     console.log(`[collect-news] Saved: ${saved}, Skipped: ${skipped}, Errors: ${errors.length}, Negatives: ${newNegatives.length}`);
+    lastAutomatedCollectAt = Date.now();
     return res.json({ ok: true, saved, skipped, errors: errors.slice(0, 5) });
   } catch (err) {
     console.error("[collect-news] Handler error:", err);

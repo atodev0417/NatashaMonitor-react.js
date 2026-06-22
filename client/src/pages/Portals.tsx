@@ -17,6 +17,7 @@ import {
   ToggleLeft, ToggleRight, Lock, Users, ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { NEWS_COLLECT_INTERVAL_LABEL } from "@shared/collectionSchedule";
 
 export default function Portals() {
   const { user } = useAuth();
@@ -313,7 +314,7 @@ export default function Portals() {
             <div>
               <p className="text-sm font-semibold text-blue-900">Como funciona o monitoramento?</p>
               <p className="text-xs text-blue-700 mt-1">
-                O sistema coleta notícias dos portais <strong>ativos e públicos</strong> a cada 2 horas e usa
+                O sistema coleta notícias dos portais <strong>ativos e públicos</strong> {NEWS_COLLECT_INTERVAL_LABEL} e usa
                 inteligência artificial para classificar automaticamente cada notícia como{" "}
                 <strong>Positiva</strong>, <strong>Neutra</strong> ou <strong>Negativa</strong> em relação à
                 candidatura da Dra. Natasha. Qualquer usuário autorizado pode adicionar portais e eles ficam

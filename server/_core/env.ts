@@ -9,4 +9,6 @@ export const ENV = {
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
   geminiModel: process.env.GEMINI_MODEL ?? "gemini-2.0-flash",
+  /** Mínimo entre execuções do cron de coleta (protege cota Gemini). Padrão: 4h */
+  newsCollectIntervalHours: Number(process.env.NEWS_COLLECT_INTERVAL_HOURS) || 4,
 };

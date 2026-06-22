@@ -16,6 +16,7 @@ import { getDb } from "../db";
 import { portals } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
 import { ENV } from "./env";
+import { NEWS_COLLECT_CRON_UTC, NEWS_COLLECT_INTERVAL_HOURS } from "../../shared/collectionSchedule";
 
 function logGeminiStatus() {
   if (ENV.geminiApiKey) {
@@ -25,6 +26,9 @@ function logGeminiStatus() {
       "[Gemini] GEMINI_API_KEY is not configured. Sentiment analysis and AI features will fail until you set it in .env"
     );
   }
+  console.log(
+    `[collect-news] Coleta automática: intervalo mínimo ${NEWS_COLLECT_INTERVAL_HOURS}h (cron AGENT recomendado UTC: ${NEWS_COLLECT_CRON_UTC})`
+  );
 }
 
 function isPortAvailable(port: number): Promise<boolean> {
@@ -56,7 +60,7 @@ async function startServer() {
   registerStorageProxy(app);
   registerOAuthRoutes(app);
 
-  // Endpoint para coleta automática de notícias via AGENT cron
+  // Coleta automática de notícias via AGENT cron (recomendado: a cada 4h — ver shared/collectionSchedule.ts)
   app.post("/api/scheduled/collect-news", collectNewsHandler);
 
   // Endpoint para coleta diária de notícias de IA via AGENT cron
