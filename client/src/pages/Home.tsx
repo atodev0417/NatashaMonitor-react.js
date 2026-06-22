@@ -3,7 +3,7 @@
  * Dashboard com dados reais do banco
  */
 
-import Sidebar from '@/components/Sidebar';
+import AppLayout from '@/components/AppLayout';
 import Header from '@/components/Header';
 import MetricCard from '@/components/MetricCard';
 import EvolutionLineChart from '@/components/LineChart';
@@ -87,14 +87,8 @@ export default function Home() {
   };
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar activeItem="dashboard" />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
-
-        <main className="flex-1 overflow-y-auto">
-          <div className="p-8 space-y-8">
+    <AppLayout activeItem="dashboard" title="Dashboard" header={<Header />}>
+      <div className="p-4 md:p-8 space-y-6 md:space-y-8">
             {/* Cards de métricas */}
             <section>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -133,12 +127,10 @@ export default function Home() {
             </section>
 
 
-            <footer className="text-center py-8 text-xs text-gray-500">
+            <footer className="text-center py-6 md:py-8 text-xs text-gray-500">
               <p>Criado por Antonio Carlos Candia Junior.</p>
             </footer>
-          </div>
-        </main>
       </div>
-    </div>
+    </AppLayout>
   );
 }

@@ -13,7 +13,7 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import Sidebar from "@/components/Sidebar";
+import AppLayout from "@/components/AppLayout";
 import {
   Users, ShieldCheck, UserX, UserCheck, Trash2,
   Crown, User as UserIcon, AlertTriangle, RefreshCw,
@@ -164,10 +164,9 @@ export default function UsersPage() {
   // Proteção de rota: redireciona usuários não-admin
   if (!isAdmin) {
     return (
-      <div className="flex h-screen bg-gray-50">
-        <Sidebar activeItem="usuarios" />
-        <div className="flex-1 flex items-center justify-center">
-          <div className="text-center">
+      <AppLayout activeItem="usuarios" title="Usuários">
+        <div className="flex items-center justify-center min-h-[50vh]">
+          <div className="text-center px-4">
             <ShieldCheck size={48} className="mx-auto text-gray-300 mb-4" />
             <h2 className="text-lg font-bold text-gray-700">Acesso Restrito</h2>
             <p className="text-sm text-gray-500 mt-1">
@@ -175,7 +174,7 @@ export default function UsersPage() {
             </p>
           </div>
         </div>
-      </div>
+      </AppLayout>
     );
   }
 
@@ -203,12 +202,8 @@ export default function UsersPage() {
   const currentConfig = confirmAction ? confirmConfig[confirmAction.type] : null;
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar activeItem="usuarios" />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="bg-white border-b border-gray-200 px-8 py-4 flex items-center justify-between">
+    <AppLayout activeItem="usuarios" title="Usuários">
+      <div className="bg-white border-b border-gray-200 px-4 md:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold text-gray-900">Gerenciamento de Usuários</h1>
             <p className="text-sm text-gray-500">
@@ -224,10 +219,10 @@ export default function UsersPage() {
           </button>
         </div>
 
-        <main className="flex-1 overflow-y-auto p-8">
+      <div className="p-4 md:p-8">
 
           {/* Cards de estatísticas */}
-          <div className="grid grid-cols-3 gap-4 mb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
             <div className="bg-white border border-gray-200 rounded-xl p-5 flex items-center gap-4">
               <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
                 <Users size={22} className="text-blue-600" />
@@ -422,10 +417,8 @@ export default function UsersPage() {
               Você não pode alterar ou remover sua própria conta.
             </p>
           </div>
-        </main>
       </div>
 
-      {/* Modal de confirmação */}
       {confirmAction && currentConfig && (
         <ConfirmDialog
           open={true}
@@ -437,6 +430,6 @@ export default function UsersPage() {
           onCancel={() => setConfirmAction(null)}
         />
       )}
-    </div>
+    </AppLayout>
   );
 }

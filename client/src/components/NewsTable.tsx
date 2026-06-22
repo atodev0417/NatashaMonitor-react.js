@@ -33,32 +33,64 @@ export default function NewsTable({ news, title = 'ÚLTIMAS NOTÍCIAS', onVerTod
   };
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-6">
-      {/* Header com título e filtros */}
+    <div className="bg-white border border-gray-200 rounded-lg p-4 md:p-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <h3 className="text-sm font-bold text-gray-900 uppercase tracking-wide">{title}</h3>
         <SentimentFilter value={filter} onChange={setFilter} counts={counts} />
       </div>
 
-      {/* Tabela */}
-      <div className="overflow-x-auto">
-        {filtered.length === 0 ? (
-          <div className="py-12 text-center">
-            <Newspaper size={36} className="mx-auto text-gray-200 mb-3" />
-            <p className="text-sm text-gray-400">
-              Nenhuma notícia{filter !== 'all' ? ` ${sentimentColors[filter as keyof typeof sentimentColors]?.label.toLowerCase()}` : ''} encontrada.
-            </p>
-            {filter !== 'all' && (
-              <button
-                onClick={() => setFilter('all')}
-                className="mt-2 text-xs text-blue-600 hover:underline"
-              >
-                Limpar filtro
-              </button>
-            )}
+      {filtered.length === 0 ? (
+        <div className="py-12 text-center">
+          <Newspaper size={36} className="mx-auto text-gray-200 mb-3" />
+          <p className="text-sm text-gray-400">
+            Nenhuma notícia{filter !== 'all' ? ` ${sentimentColors[filter as keyof typeof sentimentColors]?.label.toLowerCase()}` : ''} encontrada.
+          </p>
+          {filter !== 'all' && (
+            <button
+              onClick={() => setFilter('all')}
+              className="mt-2 text-xs text-blue-600 hover:underline"
+            >
+              Limpar filtro
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* Mobile: cards */}
+          <div className="md:hidden divide-y divide-gray-100 -mx-4 md:mx-0">
+            {filtered.map((item) => {
+              const colors = sentimentColors[item.sentiment] ?? sentimentColors.neutra;
+              return (
+                <article key={item.id} className="px-4 py-3">
+                  <p className="text-sm font-semibold text-gray-900 line-clamp-2">{item.title}</p>
+                  {item.summary && (
+                    <p className="text-xs text-gray-500 mt-1 line-clamp-2">{item.summary}</p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2 mt-2">
+                    <span className="text-[10px] text-gray-500 font-medium">{item.source}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${colors.bg} ${colors.text}`}>
+                      {colors.label}
+                    </span>
+                    <span className="text-[10px] text-gray-400">{item.date} {item.time}</span>
+                  </div>
+                  {item.url && item.url !== '#' && (
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 mt-2 text-xs text-blue-600 font-semibold"
+                    >
+                      {item.actions} <ArrowUpRight size={12} />
+                    </a>
+                  )}
+                </article>
+              );
+            })}
           </div>
-        ) : (
-          <table className="w-full text-sm">
+
+          {/* Desktop: table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-200">
                 <th className="text-left py-3 px-4 font-semibold text-gray-700 text-xs">Data/Hora</th>
@@ -116,11 +148,11 @@ export default function NewsTable({ news, title = 'ÚLTIMAS NOTÍCIAS', onVerTod
               })}
             </tbody>
           </table>
-        )}
-      </div>
+          </div>
+        </>
+      )}
 
-      {/* Rodapé */}
-      <div className="mt-6 flex items-center justify-between">
+      <div className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <p className="text-xs text-gray-400">
           Exibindo {filtered.length} de {news.length} notícia(s)
         </p>

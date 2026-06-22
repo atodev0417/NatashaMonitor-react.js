@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import Sidebar from "@/components/Sidebar";
+import AppLayout from "@/components/AppLayout";
 import { FileText, Plus, Sparkles, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
@@ -56,18 +56,15 @@ export default function AddNews() {
   };
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar activeItem="noticias24h" />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <div className="bg-white border-b border-gray-200 px-8 py-4">
+    <AppLayout activeItem="noticias24h" title="Adicionar notícia">
+      <div className="bg-white border-b border-gray-200 px-4 md:px-8 py-4">
           <h1 className="text-xl font-bold text-gray-900">Adicionar Notícia</h1>
           <p className="text-sm text-gray-500">
             Insira uma notícia manualmente. O Google Gemini irá classificar o sentimento automaticamente.
           </p>
         </div>
 
-        <main className="flex-1 overflow-y-auto p-8 max-w-3xl">
+      <div className="p-4 md:p-8 max-w-3xl">
           <form onSubmit={handleSubmit} className="bg-white border border-gray-200 rounded-lg p-6 space-y-5">
             {/* Portal */}
             <div>
@@ -168,7 +165,7 @@ export default function AddNews() {
             )}
 
             {/* Botões */}
-            <div className="flex gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <button
                 type="submit"
                 disabled={createMutation.isPending || portals.length === 0}
@@ -208,8 +205,7 @@ export default function AddNews() {
               </p>
             </div>
           </div>
-        </main>
       </div>
-    </div>
+    </AppLayout>
   );
 }

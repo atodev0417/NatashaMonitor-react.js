@@ -86,9 +86,9 @@ export default function Header({ lastUpdate }: HeaderProps) {
   };
 
   return (
-    <header className="bg-white border-b border-gray-200 px-8 py-4 flex items-center justify-between relative z-30">
-      <div>
-        <h1 className="text-xl font-bold text-gray-900">Bem-vindo, {userName}</h1>
+    <header className="bg-white border-b border-gray-200 px-4 md:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-30">
+      <div className="min-w-0">
+        <h1 className="text-lg md:text-xl font-bold text-gray-900 truncate">Bem-vindo, {userName}</h1>
         <p className="text-sm text-gray-500 mt-0.5">
           Acompanhe em tempo real o que falam sobre a Dra. Natasha na imprensa.
         </p>

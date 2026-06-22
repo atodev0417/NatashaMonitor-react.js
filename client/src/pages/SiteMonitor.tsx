@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useState } from "react";
-import Sidebar from "@/components/Sidebar";
+import AppLayout from "@/components/AppLayout";
 import UptimeMonitorSection from "@/components/UptimeMonitorSection";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -53,11 +53,8 @@ export default function SiteMonitor() {
   };
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar activeItem="monitoramento" />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <div className="bg-white border-b border-gray-200 px-8 py-4">
+    <AppLayout activeItem="monitoramento" title="Monitoramento">
+      <div className="bg-white border-b border-gray-200 px-4 md:px-8 py-4">
           <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
             <Activity size={22} className="text-blue-700" />
             Monitoramento de Disponibilidade
@@ -68,7 +65,7 @@ export default function SiteMonitor() {
           </p>
         </div>
 
-        <main className="flex-1 overflow-y-auto p-8 space-y-8 max-w-5xl">
+      <div className="p-4 md:p-8 space-y-6 md:space-y-8 max-w-5xl">
           <UptimeMonitorSection />
 
           <form
@@ -158,8 +155,7 @@ export default function SiteMonitor() {
               Salvar configurações
             </button>
           </form>
-        </main>
       </div>
-    </div>
+    </AppLayout>
   );
 }

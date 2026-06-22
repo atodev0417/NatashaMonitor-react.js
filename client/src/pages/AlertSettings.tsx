@@ -4,7 +4,7 @@
  */
 
 import { useState, useEffect } from "react";
-import Sidebar from "@/components/Sidebar";
+import AppLayout from "@/components/AppLayout";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { Mail, Bell, Clock, Send, CheckCircle, AlertTriangle } from "lucide-react";
@@ -76,22 +76,17 @@ export default function AlertSettings() {
 
   if (isLoading) {
     return (
-      <div className="flex h-screen bg-gray-50">
-        <Sidebar activeItem="configuracoes" />
-        <div className="flex-1 flex items-center justify-center">
+      <AppLayout activeItem="configuracoes" title="Alertas">
+        <div className="flex items-center justify-center min-h-[50vh]">
           <p className="text-gray-500">Carregando configurações...</p>
         </div>
-      </div>
+      </AppLayout>
     );
   }
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar activeItem="configuracoes" />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="bg-white border-b border-gray-200 px-8 py-4">
+    <AppLayout activeItem="configuracoes" title="Alertas">
+      <div className="bg-white border-b border-gray-200 px-4 md:px-8 py-4">
           <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
             <Bell size={20} className="text-blue-700" />
             Configurações de Alertas por E-mail
@@ -101,7 +96,7 @@ export default function AlertSettings() {
           </p>
         </div>
 
-        <main className="flex-1 overflow-y-auto p-8">
+      <div className="p-4 md:p-8">
           <div className="max-w-2xl space-y-6">
 
             {/* Formulário de configurações */}
@@ -258,7 +253,7 @@ export default function AlertSettings() {
                 </button>
               </div>
 
-              <div className="flex gap-3">
+              <div className="flex flex-col sm:flex-row gap-3">
                 <input
                   type="email"
                   value={testEmail}
@@ -279,8 +274,7 @@ export default function AlertSettings() {
             </div>
 
           </div>
-        </main>
       </div>
-    </div>
+    </AppLayout>
   );
 }

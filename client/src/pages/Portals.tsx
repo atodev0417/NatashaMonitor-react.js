@@ -11,7 +11,7 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import Sidebar from "@/components/Sidebar";
+import AppLayout from "@/components/AppLayout";
 import {
   Globe, Plus, Trash2, Edit2, Check, X,
   ToggleLeft, ToggleRight, Lock, Users, ShieldCheck,
@@ -90,19 +90,15 @@ export default function Portals() {
   const privateCount = portals.filter((p) => !p.isPublic).length;
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar activeItem="fontes" />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="bg-white border-b border-gray-200 px-8 py-4 flex items-center justify-between">
+    <AppLayout activeItem="fontes" title="Fontes">
+      <div className="bg-white border-b border-gray-200 px-4 md:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold text-gray-900">Portais de Notícias</h1>
             <p className="text-sm text-gray-500">
               Fontes monitoradas pelo sistema · Portais públicos são compartilhados com todos os usuários
             </p>
           </div>
-          <div className="flex items-center gap-4 text-sm text-gray-500">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-sm text-gray-500">
             <span className="flex items-center gap-1.5">
               <Users size={15} className="text-green-600" />
               <span>{publicCount} público(s)</span>
@@ -116,7 +112,7 @@ export default function Portals() {
           </div>
         </div>
 
-        <main className="flex-1 overflow-y-auto p-8">
+      <div className="p-4 md:p-8">
 
           {/* Banner de permissão */}
           {isAdmin ? (
@@ -141,7 +137,7 @@ export default function Portals() {
               <Plus size={16} className="text-blue-600" />
               Adicionar Novo Portal
             </h2>
-            <div className="flex gap-4 items-end">
+            <div className="flex flex-col md:flex-row gap-4 md:items-end">
               <div className="flex-1">
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
                   Nome do Portal
@@ -169,7 +165,7 @@ export default function Portals() {
               <button
                 onClick={handleAdd}
                 disabled={createMutation.isPending}
-                className="bg-blue-700 hover:bg-blue-800 text-white px-6 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 disabled:opacity-50 transition-colors"
+                className="w-full md:w-auto bg-blue-700 hover:bg-blue-800 text-white px-6 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50 transition-colors"
               >
                 <Plus size={16} />
                 {createMutation.isPending ? "Adicionando..." : "Adicionar"}
@@ -199,7 +195,7 @@ export default function Portals() {
             ) : (
               <div className="divide-y divide-gray-100">
                 {portals.map((portal) => (
-                  <div key={portal.id} className="px-6 py-4 flex items-center gap-4">
+                  <div key={portal.id} className="px-4 md:px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                     {editingId === portal.id ? (
                       <>
                         <input
@@ -272,7 +268,7 @@ export default function Portals() {
 
                         {/* Ações — apenas para admin ou autor */}
                         {canEdit(portal) ? (
-                          <>
+                          <div className="flex items-center gap-1 self-end sm:self-auto">
                             <button
                               onClick={() => toggleActive(portal.id, portal.active)}
                               className="text-gray-400 hover:text-blue-600 p-1 transition-colors"
@@ -296,7 +292,7 @@ export default function Portals() {
                             >
                               <Trash2 size={16} />
                             </button>
-                          </>
+                          </div>
                         ) : (
                           /* Usuário sem permissão vê apenas o ícone de somente leitura */
                           <span className="text-xs text-gray-300 px-2 py-1 flex items-center gap-1" title="Somente leitura">
@@ -325,8 +321,7 @@ export default function Portals() {
               </p>
             </div>
           </div>
-        </main>
       </div>
-    </div>
+    </AppLayout>
   );
 }
