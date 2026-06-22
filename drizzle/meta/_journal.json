@@ -29,6 +29,13 @@
       "when": 1781884756552,
       "tag": "0003_simple_power_man",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1782105125376,
+      "tag": "0004_tidy_centennial",
+      "breakpoints": true
     }
   ]
 }

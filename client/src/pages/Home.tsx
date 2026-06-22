@@ -10,6 +10,7 @@ import EvolutionLineChart from '@/components/LineChart';
 import DonutChart from '@/components/DonutChart';
 import AlertsSection from '@/components/AlertsSection';
 import NewsTable from '@/components/NewsTable';
+import UptimeMonitorSection from '@/components/UptimeMonitorSection';
 import { trpc } from '@/lib/trpc';
 import { useLocation } from 'wouter';
 import { useState } from 'react';
@@ -119,6 +120,11 @@ export default function Home() {
             {/* Alertas */}
             <section>
               <AlertsSection alerts={dynamicAlerts} />
+            </section>
+
+            {/* Monitoramento de disponibilidade */}
+            <section>
+              <UptimeMonitorSection />
             </section>
 
             {/* Tabela de notícias */}

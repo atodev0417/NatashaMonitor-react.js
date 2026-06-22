@@ -12,6 +12,7 @@ import News48h from "./pages/News48h";
 import News72h from "./pages/News72h";
 import AlertSettings from "./pages/AlertSettings";
 import UsersPage from "./pages/Users";
+import SiteMonitor from "./pages/SiteMonitor";
 import HomeMobile from "./pages/HomeMobile";
 import NewsMobile from "./pages/NewsMobile";
 
@@ -26,6 +27,7 @@ function Router() {
       <Route path={"/noticias/72h"} component={News72h} />
       <Route path={"/fontes"} component={Portals} />
       <Route path={"/configuracoes/alertas"} component={AlertSettings} />
+      <Route path={"/configuracoes/monitoramento"} component={SiteMonitor} />
       <Route path={"/usuarios"} component={UsersPage} />
       {/* Rotas mobile dedicadas */}
       <Route path={"/mobile"} component={HomeMobile} />

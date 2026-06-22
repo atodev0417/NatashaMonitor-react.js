@@ -110,3 +110,47 @@ export const aiNews = mysqlTable("ai_news", {
 
 export type AiNews = typeof aiNews.$inferSelect;
 export type InsertAiNews = typeof aiNews.$inferInsert;
+
+/**
+ * Configurações de monitoramento de disponibilidade do site.
+ */
+export const siteMonitorSettings = mysqlTable("site_monitor_settings", {
+  id: int("id").autoincrement().primaryKey(),
+  /** URL monitorada (ex: https://seu-dominio.com/) */
+  monitorUrl: varchar("monitorUrl", { length: 500 }).notNull(),
+  /** Ativa/desativa verificações automáticas */
+  enabled: boolean("enabled").default(true).notNull(),
+  /** Tempo de resposta acima deste valor (ms) é considerado lento */
+  slowThresholdMs: int("slowThresholdMs").default(3000).notNull(),
+  /** Envia e-mail quando o site ficar offline */
+  alertOnDown: boolean("alertOnDown").default(true).notNull(),
+  /** Envia e-mail quando o site estiver lento */
+  alertOnSlow: boolean("alertOnSlow").default(false).notNull(),
+  /** Último status conhecido */
+  lastStatus: mysqlEnum("lastStatus", ["up", "down", "slow"]),
+  /** Última verificação realizada */
+  lastCheckedAt: timestamp("lastCheckedAt"),
+  /** Evita spam de alertas — último e-mail enviado */
+  lastAlertAt: timestamp("lastAlertAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type SiteMonitorSettings = typeof siteMonitorSettings.$inferSelect;
+export type InsertSiteMonitorSettings = typeof siteMonitorSettings.$inferInsert;
+
+/**
+ * Histórico de verificações de disponibilidade e desempenho.
+ */
+export const siteMonitorChecks = mysqlTable("site_monitor_checks", {
+  id: int("id").autoincrement().primaryKey(),
+  url: varchar("url", { length: 500 }).notNull(),
+  status: mysqlEnum("status", ["up", "down", "slow"]).notNull(),
+  responseTimeMs: int("responseTimeMs").notNull(),
+  statusCode: int("statusCode"),
+  errorMessage: text("errorMessage"),
+  checkedAt: timestamp("checkedAt").defaultNow().notNull(),
+});
+
+export type SiteMonitorCheck = typeof siteMonitorChecks.$inferSelect;
+export type InsertSiteMonitorCheck = typeof siteMonitorChecks.$inferInsert;

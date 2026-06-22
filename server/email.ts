@@ -275,3 +275,56 @@ export async function sendUrgentAlert(params: {
 </html>`,
   });
 }
+
+/** Envia alerta de indisponibilidade ou lentidão do site */
+export async function sendUptimeAlert(params: {
+  to: string[];
+  status: "down" | "slow";
+  url: string;
+  responseTimeMs: number;
+  statusCode: number | null;
+  errorMessage: string | null;
+  dashboardUrl: string;
+}) {
+  const isDown = params.status === "down";
+  const subject = isDown
+    ? `🔴 Site offline — Natasha Monitor indisponível`
+    : `🟡 Site lento — Tempo de resposta elevado`;
+  const headerColor = isDown ? "#991b1b" : "#b45309";
+  const label = isDown ? "OFFLINE" : "LENTO";
+
+  return getResend().emails.send({
+    from: FROM,
+    to: params.to,
+    subject,
+    html: `
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"></head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;padding:32px 0;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;">
+        <tr><td style="background:${headerColor};padding:24px 32px;">
+          <span style="color:#fff;font-size:20px;font-weight:bold;">${label} — MONITORAMENTO DE SITE</span>
+        </td></tr>
+        <tr><td style="padding:32px;">
+          <h2 style="color:${headerColor};margin:0 0 16px;">${isDown ? "Site indisponível" : "Desempenho degradado"}</h2>
+          <p style="color:#374151;font-size:14px;margin:0 0 8px;"><strong>URL:</strong> ${params.url}</p>
+          <p style="color:#374151;font-size:14px;margin:0 0 8px;"><strong>Tempo de resposta:</strong> ${params.responseTimeMs} ms</p>
+          ${params.statusCode ? `<p style="color:#374151;font-size:14px;margin:0 0 8px;"><strong>HTTP:</strong> ${params.statusCode}</p>` : ""}
+          ${params.errorMessage ? `<p style="color:#dc2626;font-size:14px;margin:0 0 16px;"><strong>Erro:</strong> ${params.errorMessage}</p>` : ""}
+          <table width="100%"><tr><td align="center">
+            <a href="${params.dashboardUrl}/configuracoes/monitoramento" style="background:#1e3a8a;color:#fff;padding:12px 32px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:14px;display:inline-block;">Ver Monitoramento</a>
+          </td></tr></table>
+        </td></tr>
+        <tr><td style="background:#f9fafb;padding:16px 32px;border-top:1px solid #e5e7eb;">
+          <p style="margin:0;color:#9ca3af;font-size:12px;text-align:center;">Dra. Natasha Monitor 2026 — Monitoramento de disponibilidade</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+  });
+}

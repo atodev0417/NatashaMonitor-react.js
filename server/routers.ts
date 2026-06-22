@@ -7,6 +7,7 @@ import { newsRouter } from "./routers/news";
 import { alertsRouter } from "./routers/alerts";
 import { aiNewsRouter } from "./routers/aiNews";
 import { usersRouter } from "./routers/users";
+import { uptimeRouter } from "./routers/uptime";
 
 export const appRouter = router({
   system: systemRouter,
@@ -23,6 +24,7 @@ export const appRouter = router({
   alerts: alertsRouter,
   aiNews: aiNewsRouter,
   users: usersRouter,
+  uptime: uptimeRouter,
 });
 
 export type AppRouter = typeof appRouter;

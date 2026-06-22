@@ -3,7 +3,7 @@
  * Barra lateral azul escura com logo, foto da Dra. Natasha e menu de navegação
  */
 
-import { Home, Bell, Settings, Users, LogOut, Calendar, Globe } from 'lucide-react';
+import { Home, Bell, Settings, Users, LogOut, Calendar, Globe, Activity } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 
 interface SidebarProps {
@@ -19,6 +19,7 @@ export default function Sidebar({ activeItem }: SidebarProps) {
     { id: 'noticias48h',  label: 'Notícias 48h',  icon: Calendar, href: '/noticias/48h' },
     { id: 'noticias72h',  label: 'Notícias 72h',  icon: Calendar, href: '/noticias/72h' },
     { id: 'alertas',      label: 'Alertas',        icon: Bell,     href: '/configuracoes/alertas', badge: 3 },
+    { id: 'monitoramento',label: 'Monitoramento',  icon: Activity, href: '/configuracoes/monitoramento' },
     { id: 'fontes',       label: 'Fontes',         icon: Globe,    href: '/fontes' },
     { id: 'configuracoes',label: 'Configurações',  icon: Settings, href: '/configuracoes/alertas' },
     { id: 'usuarios',     label: 'Usuários',       icon: Users,    href: '/usuarios' },

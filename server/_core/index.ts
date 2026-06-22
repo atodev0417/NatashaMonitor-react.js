@@ -11,6 +11,7 @@ import { serveStatic, setupVite } from "./vite";
 import { collectNewsHandler } from "../handlers/collectNews";
 import { collectAiNewsHandler } from "../handlers/collectAiNews";
 import { dailyReportHandler } from "../handlers/dailyReport";
+import { uptimeCheckHandler } from "../handlers/uptimeCheck";
 import { getDb } from "../db";
 import { portals } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
@@ -52,6 +53,18 @@ async function startServer() {
   // Endpoint para envio do relatório diário por e-mail via Heartbeat cron
   app.post("/api/scheduled/daily-report", dailyReportHandler);
 
+  // Verificação de disponibilidade e desempenho do site (recomendado: a cada 5 min)
+  app.post("/api/scheduled/uptime-check", uptimeCheckHandler);
+
+  // Health check público para monitoramento externo
+  app.get("/api/health", (_req, res) => {
+    res.json({
+      ok: true,
+      service: "natasha-monitor-2026",
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   // Endpoint público para o AGENT cron ler os portais ativos
   app.get("/api/scheduled/portals-list", async (_req, res) => {
     try {
@@ -77,6 +90,11 @@ async function startServer() {
   } else {
     serveStatic(app);
   }
+
+  // Resposta JSON para rotas /api não encontradas (nunca SPA)
+  app.use("/api", (_req, res) => {
+    res.status(404).json({ ok: false, error: "API route not found" });
+  });
 
   const preferredPort = parseInt(process.env.PORT || "3000");
   const port = await findAvailablePort(preferredPort);
