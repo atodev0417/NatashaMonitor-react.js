@@ -5,7 +5,18 @@
 
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+let resendClient: Resend | null = null;
+
+function getResend(): Resend {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    throw new Error('Missing API key. Pass it to the constructor `new Resend("re_123")`');
+  }
+  if (!resendClient) {
+    resendClient = new Resend(apiKey);
+  }
+  return resendClient;
+}
 
 // Remetente padrão — em produção, use um domínio verificado no Resend
 // Para testes, o Resend permite usar onboarding@resend.dev
@@ -14,7 +25,7 @@ const FROM = "Dra. Natasha Monitor 2026 <onboarding@resend.dev>";
 /** Valida a conexão com o Resend */
 export async function validateResendKey(): Promise<boolean> {
   try {
-    const result = await resend.emails.send({
+    const result = await getResend().emails.send({
       from: FROM,
       to: ["delivered@resend.dev"], // endereço de teste do Resend
       subject: "Dra. Natasha Monitor — Teste de conexão",
@@ -187,7 +198,7 @@ export async function sendNegativeAlert(params: {
   lastNews: { title: string; source: string; url?: string };
   dashboardUrl: string;
 }) {
-  return resend.emails.send({
+  return getResend().emails.send({
     from: FROM,
     to: params.to,
     subject: `⚠️ Alerta — Aumento de ${params.percentage}% nas menções negativas`,
@@ -208,7 +219,7 @@ export async function sendDailyReport(params: {
   topNews: Array<{ title: string; source: string; sentiment: string; url?: string }>;
   dashboardUrl: string;
 }) {
-  return resend.emails.send({
+  return getResend().emails.send({
     from: FROM,
     to: params.to,
     subject: `📊 Relatório Diário — Dra. Natasha Monitor 2026 — ${params.date}`,
@@ -225,7 +236,7 @@ export async function sendUrgentAlert(params: {
   url?: string;
   dashboardUrl: string;
 }) {
-  return resend.emails.send({
+  return getResend().emails.send({
     from: FROM,
     to: params.to,
     subject: `🚨 Urgente — Notícia muito negativa detectada: ${params.source}`,

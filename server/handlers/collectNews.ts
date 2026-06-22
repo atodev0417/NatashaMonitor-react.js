@@ -12,6 +12,11 @@ import { eq, gte, sql, and } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 import { sdk } from "../_core/sdk";
 import { sendNegativeAlert, sendUrgentAlert } from "../email";
+import {
+  getNewsDedupKey,
+  isDuplicateNews,
+  loadExistingDedupKeys,
+} from "../newsDedup";
 
 // Schema mais tolerante: portalUrl pode ser URL ou string simples (nome do portal)
 const newsItemSchema = z.object({
@@ -232,6 +237,9 @@ export async function collectNewsHandler(req: Request, res: Response) {
     // Busca todos os portais ativos
     const allPortals = await db.select().from(portals).where(eq(portals.active, true));
 
+    // Chaves de notícias já existentes (deduplicação por URL ou título normalizado)
+    const existingKeys = await loadExistingDedupKeys(db);
+
     let saved = 0;
     let skipped = 0;
     const errors: string[] = [];
@@ -248,15 +256,8 @@ export async function collectNewsHandler(req: Request, res: Response) {
           continue;
         }
 
-        // Verifica se já existe notícia com o mesmo título no banco (deduplicação)
-        const titleNormalized = item.title.trim().toLowerCase();
-        const existing = await db
-          .select({ id: news.id })
-          .from(news)
-          .where(sql`LOWER(TRIM(${news.title})) = ${titleNormalized}`)
-          .limit(1);
-
-        if (existing.length > 0) {
+        // Deduplicação: mesma URL (normalizada) ou mesmo título (normalizado)
+        if (isDuplicateNews(existingKeys, item.title, item.url)) {
           skipped++;
           continue;
         }
@@ -293,6 +294,8 @@ export async function collectNewsHandler(req: Request, res: Response) {
           sentimentReason: analysis.reason,
           publishedAt: item.publishedAt ? new Date(item.publishedAt) : new Date(),
         });
+
+        existingKeys.add(getNewsDedupKey(item.title, newsUrl ?? item.url));
 
         if (analysis.sentiment === "negativa") {
           newNegatives.push({

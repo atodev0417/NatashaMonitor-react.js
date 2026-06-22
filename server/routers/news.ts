@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { publicProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { news, portals } from "../../drizzle/schema";
 import { desc, eq, gte, and } from "drizzle-orm";
 import { invokeLLM } from "../_core/llm";
 import type { News } from "../../drizzle/schema";
+import { dedupeNewsRows, findDuplicateInDb } from "../newsDedup";
 
 /** Analisa o sentimento de uma notícia usando o LLM integrado */
 async function analyzeSentiment(title: string, summary: string): Promise<{
@@ -64,20 +66,28 @@ export const newsRouter = router({
     .query(async ({ input }) => {
       const db = await getDb();
       if (!db) return [];
+
+      const limit = input?.limit ?? 20;
+      // Busca mais registros para compensar duplicatas removidas na exibição
+      const fetchLimit = Math.min(limit * 3, 3000);
+
       if (input?.hours) {
         const since = new Date(Date.now() - input.hours * 60 * 60 * 1000);
-        return db
+        const rows = await db
           .select()
           .from(news)
           .where(gte(news.publishedAt, since))
           .orderBy(desc(news.publishedAt))
-          .limit(input.limit ?? 1000);
+          .limit(fetchLimit);
+        return dedupeNewsRows(rows).slice(0, limit);
       }
-      return db
+
+      const rows = await db
         .select()
         .from(news)
         .orderBy(desc(news.publishedAt))
-        .limit(input?.limit ?? 20);
+        .limit(fetchLimit);
+      return dedupeNewsRows(rows).slice(0, limit);
     }),
 
   /** Adiciona uma notícia manualmente e analisa o sentimento via IA */
@@ -97,6 +107,13 @@ export const newsRouter = router({
 
       const [portal] = await db.select().from(portals).where(eq(portals.id, input.portalId)).limit(1);
       if (!portal) throw new Error("Portal não encontrado");
+
+      if (await findDuplicateInDb(db, input.title, input.url)) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "Esta notícia já está cadastrada (mesma URL ou título).",
+        });
+      }
 
       const analysis = await analyzeSentiment(input.title, input.summary ?? "");
 
@@ -124,17 +141,21 @@ export const newsRouter = router({
     const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const since48h = new Date(Date.now() - 48 * 60 * 60 * 1000);
 
-    // Busca notícias das últimas 24h e das 24h anteriores
-    const current24h = await db
-      .select({ sentiment: news.sentiment, title: news.title, portalName: news.portalName, publishedAt: news.publishedAt, url: news.url })
-      .from(news)
-      .where(gte(news.publishedAt, since24h))
-      .orderBy(desc(news.publishedAt));
+    // Busca notícias das últimas 24h e das 24h anteriores (sem duplicatas)
+    const current24h = dedupeNewsRows(
+      await db
+        .select({ sentiment: news.sentiment, title: news.title, portalName: news.portalName, publishedAt: news.publishedAt, url: news.url })
+        .from(news)
+        .where(gte(news.publishedAt, since24h))
+        .orderBy(desc(news.publishedAt))
+    );
 
-    const prev24h = await db
-      .select({ sentiment: news.sentiment })
-      .from(news)
-      .where(and(gte(news.publishedAt, since48h), gte(news.createdAt, since48h)));
+    const prev24h = dedupeNewsRows(
+      await db
+        .select({ sentiment: news.sentiment, title: news.title, url: news.url })
+        .from(news)
+        .where(and(gte(news.publishedAt, since48h), gte(news.createdAt, since48h)))
+    );
 
     const count = (arr: { sentiment: string }[], s: string) =>
       arr.filter((n) => n.sentiment === s).length;
@@ -262,18 +283,22 @@ export const newsRouter = router({
       const hours = input?.hours ?? 24;
       const since = new Date(Date.now() - hours * 60 * 60 * 1000);
 
-      // Período atual
-      const current = await db
-        .select({ sentiment: news.sentiment })
-        .from(news)
-        .where(gte(news.publishedAt, since));
+      // Período atual (sem duplicatas)
+      const current = dedupeNewsRows(
+        await db
+          .select({ sentiment: news.sentiment, title: news.title, url: news.url })
+          .from(news)
+          .where(gte(news.publishedAt, since))
+      );
 
-      // Período anterior (para calcular variação %)
+      // Período anterior (sem duplicatas)
       const prevSince = new Date(Date.now() - hours * 2 * 60 * 60 * 1000);
-      const previous = await db
-        .select({ sentiment: news.sentiment })
-        .from(news)
-        .where(and(gte(news.publishedAt, prevSince), gte(news.createdAt, prevSince)));
+      const previous = dedupeNewsRows(
+        await db
+          .select({ sentiment: news.sentiment, title: news.title, url: news.url })
+          .from(news)
+          .where(and(gte(news.publishedAt, prevSince), gte(news.createdAt, prevSince)))
+      );
 
       const count = (arr: typeof current, s: string) =>
         arr.filter((n: Pick<News, "sentiment">) => n.sentiment === s).length;
@@ -313,11 +338,13 @@ export const newsRouter = router({
       const hours = input?.hours ?? 24;
       const since = new Date(Date.now() - hours * 60 * 60 * 1000);
 
-      const rows = await db
-        .select({ sentiment: news.sentiment, publishedAt: news.publishedAt })
-        .from(news)
-        .where(gte(news.publishedAt, since))
-        .orderBy(news.publishedAt);
+      const rows = dedupeNewsRows(
+        await db
+          .select({ sentiment: news.sentiment, title: news.title, url: news.url, publishedAt: news.publishedAt })
+          .from(news)
+          .where(gte(news.publishedAt, since))
+          .orderBy(news.publishedAt)
+      );
 
       if (rows.length === 0) return [];
 
@@ -360,16 +387,20 @@ export const newsRouter = router({
     const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const since48h = new Date(Date.now() - 48 * 60 * 60 * 1000);
 
-    const current24h = await db
-      .select({ sentiment: news.sentiment, title: news.title, portalName: news.portalName, publishedAt: news.publishedAt })
-      .from(news)
-      .where(gte(news.publishedAt, since24h))
-      .orderBy(desc(news.publishedAt));
+    const current24h = dedupeNewsRows(
+      await db
+        .select({ sentiment: news.sentiment, title: news.title, portalName: news.portalName, publishedAt: news.publishedAt, url: news.url })
+        .from(news)
+        .where(gte(news.publishedAt, since24h))
+        .orderBy(desc(news.publishedAt))
+    );
 
-    const prev24h = await db
-      .select({ sentiment: news.sentiment })
-      .from(news)
-      .where(and(gte(news.publishedAt, since48h), gte(news.createdAt, since48h)));
+    const prev24h = dedupeNewsRows(
+      await db
+        .select({ sentiment: news.sentiment, title: news.title, url: news.url })
+        .from(news)
+        .where(and(gte(news.publishedAt, since48h), gte(news.createdAt, since48h)))
+    );
 
     const count = (arr: { sentiment: string }[], s: string) =>
       arr.filter((n) => n.sentiment === s).length;

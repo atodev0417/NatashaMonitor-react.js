@@ -10,6 +10,7 @@ import { getDb } from "../db";
 import { alertSettings, news } from "../../drizzle/schema";
 import { gte, sql } from "drizzle-orm";
 import { sendDailyReport } from "../email";
+import { dedupeNewsRows } from "../newsDedup";
 
 export async function dailyReportHandler(req: Request, res: Response) {
   try {
@@ -43,10 +44,12 @@ export async function dailyReportHandler(req: Request, res: Response) {
 
     // 4. Calcular métricas das últimas 24h
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const recentNews = await db
-      .select()
-      .from(news)
-      .where(gte(news.publishedAt, since));
+    const recentNews = dedupeNewsRows(
+      await db
+        .select()
+        .from(news)
+        .where(gte(news.publishedAt, since))
+    );
 
     const positivas = recentNews.filter((n) => n.sentiment === "positiva").length;
     const neutras   = recentNews.filter((n) => n.sentiment === "neutra").length;
@@ -55,12 +58,14 @@ export async function dailyReportHandler(req: Request, res: Response) {
 
     // 5. Calcular variação em relação às 24h anteriores
     const prev24Start = new Date(Date.now() - 48 * 60 * 60 * 1000);
-    const prevNews = await db
-      .select()
-      .from(news)
-      .where(
-        sql`${news.publishedAt} >= ${prev24Start} AND ${news.publishedAt} < ${since}`
-      );
+    const prevNews = dedupeNewsRows(
+      await db
+        .select()
+        .from(news)
+        .where(
+          sql`${news.publishedAt} >= ${prev24Start} AND ${news.publishedAt} < ${since}`
+        )
+    );
     const prevPositivas = prevNews.filter((n) => n.sentiment === "positiva").length;
     const prevNegativas = prevNews.filter((n) => n.sentiment === "negativa").length;
     const posChange = prevPositivas > 0
